@@ -30,6 +30,9 @@ if (typeof window.axeptioAppSdk.onEvent !== 'function') {
 /// imgix URL the `<source>` list points at (`fm=jpg`, without `video-codec`)
 /// and set it as the poster. Only the two imgix hosts the widget itself uses
 /// are touched; any other cover URL is left alone.
+///
+/// Single source for both platforms: Android injects it from here, iOS
+/// receives it through the `coverPosterScript` creation param.
 const String _coverPosterScript = r'''
 (function () {
     if (window.__axeptioCoverPoster) { return; }
@@ -442,6 +445,7 @@ class AxeptioConsentViewState extends State<AxeptioConsentView> {
           'showConsentManager': widget.showConsentManager,
           'storedCookies': widget.storedCookies,
           'cookiesDurationDays': _axUserCookiesDurationDays,
+          'coverPosterScript': _coverPosterScript,
         },
         creationParamsCodec: const StandardMessageCodec(),
         onPlatformViewCreated: _onPlatformViewCreated,

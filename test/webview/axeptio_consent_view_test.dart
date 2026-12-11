@@ -103,6 +103,29 @@ void main() {
       }
     });
 
+    testWidgets('iOS passes the cover poster script to the native webview',
+        (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform_views, (_) async => null);
+      try {
+        await tester.pumpWidget(MaterialApp(
+          home: AxeptioConsentView(
+            consentUrl: testUri,
+            onJsEvent: (_, __) {},
+            onClose: () {},
+          ),
+        ));
+        final view = tester.widget<UiKitView>(find.byType(UiKitView));
+        final params = view.creationParams as Map<String, dynamic>;
+        expect(params['coverPosterScript'], contains('__axeptioCoverPoster'));
+      } finally {
+        tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform_views, null);
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
     testWidgets('accepts onError parameter', (tester) async {
       await tester.pumpWidget(MaterialApp(
         home: AxeptioConsentView(
