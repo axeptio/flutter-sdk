@@ -810,6 +810,30 @@ void main() {
       expect(controller.runJavaScriptCalls, isNotEmpty);
     });
 
+    testWidgets('document-start script carries the cover poster fallback',
+        (tester) async {
+      await buildWithRegistrar(tester, (_) async => true);
+
+      final script = registered.single.script;
+      expect(script, contains('__axeptioCoverPoster'));
+      expect(script, contains("searchParams.set('fm', 'jpg')"));
+    });
+
+    testWidgets('fallback injects the cover poster with runJavaScript',
+        (tester) async {
+      final controller = await buildWithRegistrar(tester, (_) async => false);
+
+      lastDelegate()
+          .capturedOnPageFinished!('https://static.axept.io/test.html');
+      await tester.pump();
+
+      expect(
+        controller.runJavaScriptCalls,
+        contains(contains('__axeptioCoverPoster')),
+      );
+      expect(errors, isEmpty);
+    });
+
     testWidgets('falls back to runJavaScript when registration throws',
         (tester) async {
       final controller = await buildWithRegistrar(
