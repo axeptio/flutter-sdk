@@ -103,6 +103,29 @@ void main() {
       }
     });
 
+    testWidgets('iOS passes the cover poster script to the native webview',
+        (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform_views, (_) async => null);
+      try {
+        await tester.pumpWidget(MaterialApp(
+          home: AxeptioConsentView(
+            consentUrl: testUri,
+            onJsEvent: (_, __) {},
+            onClose: () {},
+          ),
+        ));
+        final view = tester.widget<UiKitView>(find.byType(UiKitView));
+        final params = view.creationParams as Map<String, dynamic>;
+        expect(params['coverPosterScript'], contains('__axeptioCoverPoster'));
+      } finally {
+        tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform_views, null);
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
     testWidgets('accepts onError parameter', (tester) async {
       await tester.pumpWidget(MaterialApp(
         home: AxeptioConsentView(
@@ -808,6 +831,30 @@ void main() {
 
       expect(controller.loadedUrl, testUri.toString());
       expect(controller.runJavaScriptCalls, isNotEmpty);
+    });
+
+    testWidgets('document-start script carries the cover poster fallback',
+        (tester) async {
+      await buildWithRegistrar(tester, (_) async => true);
+
+      final script = registered.single.script;
+      expect(script, contains('__axeptioCoverPoster'));
+      expect(script, contains("searchParams.set('fm', 'jpg')"));
+    });
+
+    testWidgets('fallback injects the cover poster with runJavaScript',
+        (tester) async {
+      final controller = await buildWithRegistrar(tester, (_) async => false);
+
+      lastDelegate()
+          .capturedOnPageFinished!('https://static.axept.io/test.html');
+      await tester.pump();
+
+      expect(
+        controller.runJavaScriptCalls,
+        contains(contains('__axeptioCoverPoster')),
+      );
+      expect(errors, isEmpty);
     });
 
     testWidgets('falls back to runJavaScript when registration throws',

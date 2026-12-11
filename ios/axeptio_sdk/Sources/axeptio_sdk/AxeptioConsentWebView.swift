@@ -61,6 +61,19 @@ class AxeptioConsentWebView: NSObject, FlutterPlatformView, WKScriptMessageHandl
             forMainFrameOnly: true
         ))
 
+        // 2b. Cover-image fallback. The widget renders its cover as a <video>
+        // with no poster, so whenever playback is refused (Low Power Mode, a
+        // codec the device cannot decode) no frame is decoded and the area is
+        // left blank. The script lives in axeptio_consent_view.dart and comes
+        // in as a creation param, so both platforms run the same code.
+        if let coverPoster = args["coverPosterScript"] as? String {
+            contentController.addUserScript(WKUserScript(
+                source: coverPoster,
+                injectionTime: .atDocumentEnd,
+                forMainFrameOnly: true
+            ))
+        }
+
         // 3. Configure WKWebView
         let config = WKWebViewConfiguration()
         config.userContentController = contentController

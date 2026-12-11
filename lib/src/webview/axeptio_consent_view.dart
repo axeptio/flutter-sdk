@@ -23,6 +23,64 @@ if (typeof window.axeptioAppSdk.onEvent !== 'function') {
 }
 ''';
 
+/// Cover-image fallback. The widget renders its cover as a `<video>` with no
+/// `poster`, so whenever playback is refused (Low Power Mode on iOS, a codec
+/// the device cannot decode) no frame is decoded and the cover area is left as
+/// a flat block of the widget background colour. Derive a still from the same
+/// imgix URL the `<source>` list points at (`fm=jpg`, without `video-codec`)
+/// and set it as the poster. Only the two imgix hosts the widget itself uses
+/// are touched; any other cover URL is left alone.
+///
+/// Single source for both platforms: Android injects it from here, iOS
+/// receives it through the `coverPosterScript` creation param.
+const String _coverPosterScript = r'''
+(function () {
+    if (window.__axeptioCoverPoster) { return; }
+    window.__axeptioCoverPoster = true;
+
+    var IMGIX_HOSTS = ['axeptio-videos.imgix.net', 'axeptio.imgix.net'];
+
+    function posterUrlFor(video) {
+        var sources = video.querySelectorAll('source');
+        for (var i = 0; i < sources.length; i++) {
+            var raw = sources[i].getAttribute('src');
+            if (!raw) { continue; }
+            var url;
+            try { url = new URL(raw, document.baseURI); } catch (e) { continue; }
+            if (IMGIX_HOSTS.indexOf(url.hostname) === -1) { continue; }
+            if (!url.pathname.toLowerCase().endsWith('.mp4')) { continue; }
+            url.searchParams.set('fm', 'jpg');
+            url.searchParams.delete('video-codec');
+            return url.toString();
+        }
+        return null;
+    }
+
+    function collectVideos(root, found) {
+        root.querySelectorAll('*').forEach(function (el) {
+            if (el.shadowRoot) { collectVideos(el.shadowRoot, found); }
+            if (el.tagName === 'VIDEO') { found.push(el); }
+        });
+        return found;
+    }
+
+    function applyPosters() {
+        collectVideos(document, []).forEach(function (video) {
+            if (video.poster) { return; }
+            var poster = posterUrlFor(video);
+            if (poster) { video.poster = poster; }
+        });
+    }
+
+    applyPosters();
+    var ticks = 0;
+    var timer = setInterval(function () {
+        applyPosters();
+        if (++ticks >= 120) { clearInterval(timer); }
+    }, 500);
+})();
+''';
+
 const MethodChannel _pluginChannel = MethodChannel('axeptio_sdk');
 
 typedef DocumentStartScriptRegistrar = Future<bool> Function(
@@ -192,7 +250,8 @@ class AxeptioConsentViewState extends State<AxeptioConsentView> {
     try {
       _androidDocumentStart = await registerDocumentStartScript(
         controller,
-        '${_androidLocalStorageScript()}\n$_androidPolyfillScript',
+        '${_androidLocalStorageScript()}\n$_androidPolyfillScript\n'
+            '$_coverPosterScript',
         'https://${widget.consentUrl.host}',
       );
     } catch (_) {
@@ -222,6 +281,11 @@ class AxeptioConsentViewState extends State<AxeptioConsentView> {
       widget.onError?.call(
         AxeptioWebViewException('Failed to inject polyfill: $e', cause: e),
       );
+    }
+    try {
+      await controller.runJavaScript(_coverPosterScript);
+    } on Exception {
+      // Cosmetic only: consent collection works without a poster.
     }
   }
 
@@ -381,6 +445,7 @@ class AxeptioConsentViewState extends State<AxeptioConsentView> {
           'showConsentManager': widget.showConsentManager,
           'storedCookies': widget.storedCookies,
           'cookiesDurationDays': _axUserCookiesDurationDays,
+          'coverPosterScript': _coverPosterScript,
         },
         creationParamsCodec: const StandardMessageCodec(),
         onPlatformViewCreated: _onPlatformViewCreated,
