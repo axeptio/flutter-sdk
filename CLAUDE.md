@@ -9,7 +9,7 @@
 - ASK FOR CLARIFICATION if you are uncertain of anything within the document.
 - DO NOT modify other repositories
 - ALWAYS use gh command for github operations
-- Test coverage MUST ALWAYS BE 95%
+- Test coverage target is 95%; CI enforces 94% today (`.github/workflows/unit-test.yml`)
 - ALL tests MUST ALWAYS pass
 - DO NOT DO quick fixes
 - DO NOT bypass tests
@@ -24,10 +24,10 @@
 - Use plan mode for verification steps, not just building
 - Write detailed specs upfront to reduce ambiguity
 - ALWAYS check the context window is appropriate for the execution
+- Applies only where the `bd` CLI is installed (`command -v bd`) and this repo has a `.beads/` directory. If either is missing, ignore the beads instructions below and use your own task tracking.
 - ALWAYS plan to use beads for execution orchestration
 
 # Self Improvement
-- After ANY correction from the user: update the `tasks/lessons.md`with the patterns
 - Offload research, exploration and parallel analysis to subagents
 - One task per subagent for focused execution
 
@@ -41,7 +41,7 @@
 - ALWAYS run tests, check logs, demonstrate correctness
 
 ### Critical Testing Standards
-- **Coverage Requirement**: 95% minimum test coverage (current: 58.9% - needs improvement)
+- **Coverage Requirement**: 95% target; the CI gate is 94% (`.github/workflows/unit-test.yml`)
 - **Test Status**: All 85+ tests must pass before any commit
 - **New Code**: All new functionality must include comprehensive tests
 - **Coverage Verification**: Always run `flutter test --coverage` before committing
@@ -61,12 +61,8 @@ flutter test --coverage && awk 'BEGIN { total = 0; hit = 0 } /^LF:/ { total += s
 ### Testing Workflow for Future Development
 1. **Before Starting**: Check current coverage with `flutter test --coverage`
 2. **During Development**: Add tests alongside code changes
-3. **Before Committing**: Verify coverage meets or exceeds 95%
-4. **If Coverage Below 95%**: Focus on priority areas listed in TESTING.md
-
-### Coverage Improvement Priority (to reach 95%)
-1. **Critical (0-34%)**: `events/event_listener.dart`, `channel/axeptio_sdk_platform_interface.dart`, `events/events_handler.dart`
-2. **Important (69-74%)**: `channel/axeptio_sdk_method_channel.dart`, `channel/axeptio.dart`
+3. **Before Committing**: Verify coverage meets the 94% CI gate (target: 95%)
+4. **If Coverage Below the Target**: Focus on priority areas listed in TESTING.md
 
 ### Testing Documentation Reference
 - **Comprehensive Guide**: [TESTING.md](TESTING.md) - Complete testing documentation
@@ -128,6 +124,19 @@ ALWAYS prefer editing an existing file to creating a new one.
 NEVER proactively create documentation files (*.md) or README files. Only create documentation files if explicitly requested by the User.
 
 <!-- IMPORTANT_RULES_END -->
+
+## Security & compliance
+
+Build every change as if it will be audited against OWASP and against the controls of ISO/IEC 27001 and SOC 2.
+
+- **OWASP Top 10 / ASVS:** validate every input at the boundary, enforce authorization on every read and write, never build shell strings from input, and return errors without stack traces or internal ids.
+- **Secrets:** never in code, committed config, logs or test fixtures. Read them from the secret store the repo already uses.
+- **Personal data:** collect and log only what the feature needs. No PII, tokens or full payloads in logs.
+- **Least privilege:** new roles, IAM policies, API scopes and tokens get the minimum access that works. Widening one needs a reason in the PR.
+- **Change management:** every change goes through a PR with review and green CI. No direct pushes to protected branches. Do not skip hooks or checks to get a change through.
+- **Audit trail:** a change that writes sensitive data or settings must leave a record of who changed what and when.
+- **Dependencies:** keep `example/pubspec.lock` and `example/ios/Podfile.lock` committed and in sync (`flutter pub get`, `pod install`); the plugin root tracks no lockfile, prefer maintained packages, and treat new HIGH/CRITICAL advisories as blockers.
+- **Repo specifics:** Public repo: never commit tokens, real customer project ids, consent strings or the Beads DB (it is local-only). Never log consent payloads or user tokens.
 
 ## Contributor Protocol
 
