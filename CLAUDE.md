@@ -133,7 +133,7 @@ Build every change as if it will be audited against OWASP and against the contro
 - **Secrets:** never in code, committed config, logs or test fixtures. Read them from the secret store the repo already uses.
 - **Personal data:** collect and log only what the feature needs. No PII, tokens or full payloads in logs.
 - **Least privilege:** new roles, IAM policies, API scopes and tokens get the minimum access that works. Widening one needs a reason in the PR.
-- **Change management:** every change goes through a PR with review and green CI. No direct pushes to protected branches. Do not skip hooks or checks to get a change through.
+- **Change management:** do not bypass hooks, failing checks or required reviews on your own; if one blocks you, stop and ask.
 - **Audit trail:** a change that writes sensitive data or settings must leave a record of who changed what and when.
 - **Dependencies:** keep `example/pubspec.lock` and `example/ios/Podfile.lock` committed and in sync (`flutter pub get`, `pod install`); the plugin root tracks no lockfile, prefer maintained packages, and treat new HIGH/CRITICAL advisories as blockers.
 - **Repo specifics:** Public repo: never commit tokens, real customer project ids, consent strings or the Beads DB (it is local-only). Never log consent payloads or user tokens.
