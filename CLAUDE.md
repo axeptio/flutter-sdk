@@ -9,7 +9,7 @@
 - ASK FOR CLARIFICATION if you are uncertain of anything within the document.
 - DO NOT modify other repositories
 - ALWAYS use gh command for github operations
-- Test coverage target is 95%; CI enforces 94% today (`.github/workflows/unit-test.yml`)
+- Test coverage MUST ALWAYS BE 95%. CI enforces 94% today (`.github/workflows/unit-test.yml`), so check 95% yourself.
 - ALL tests MUST ALWAYS pass
 - DO NOT DO quick fixes
 - DO NOT bypass tests
@@ -41,7 +41,7 @@
 - ALWAYS run tests, check logs, demonstrate correctness
 
 ### Critical Testing Standards
-- **Coverage Requirement**: 95% target; the CI gate is 94% (`.github/workflows/unit-test.yml`)
+- **Coverage Requirement**: 95% minimum test coverage; the CI gate is 94% (`.github/workflows/unit-test.yml`)
 - **Test Status**: All 85+ tests must pass before any commit
 - **New Code**: All new functionality must include comprehensive tests
 - **Coverage Verification**: Always run `flutter test --coverage` before committing
@@ -61,7 +61,7 @@ flutter test --coverage && awk 'BEGIN { total = 0; hit = 0 } /^LF:/ { total += s
 ### Testing Workflow for Future Development
 1. **Before Starting**: Check current coverage with `flutter test --coverage`
 2. **During Development**: Add tests alongside code changes
-3. **Before Committing**: Verify coverage meets the 94% CI gate (target: 95%)
+3. **Before Committing**: Verify coverage meets or exceeds 95% (the CI gate is 94%)
 4. **If Coverage Below the Target**: Use the coverage report workflow in TESTING.md (`coverage/lcov.info`) to find the least-covered files
 
 ### Testing Documentation Reference
