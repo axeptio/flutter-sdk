@@ -1,6 +1,6 @@
 # Agent Instructions
 
-Applies only where the `bd` CLI is installed (`command -v bd`) and this repo has a `.beads/` directory. If either is missing, ignore the beads instructions below and use your own task tracking. Where the generated block says `bd update <id> --claim`, follow the Contributor Protocol instead.
+Applies only where the `bd` CLI is installed (`command -v bd`) and this repo has a `.beads/` directory. If either is missing, ignore the beads instructions below and use your own task tracking. Where the generated block says `bd update <id> --claim` or `bd dolt push`/`bd dolt pull`, follow the Contributor Protocol instead (the Beads DB is local-only and is never pushed).
 
 This project uses **bd** (beads) for issue tracking. Run `bd onboard` to get started.
 
