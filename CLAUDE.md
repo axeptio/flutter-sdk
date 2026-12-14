@@ -135,7 +135,8 @@ Build every change as if it will be audited against OWASP and against the contro
 - **Least privilege:** new roles, IAM policies, API scopes and tokens get the minimum access that works. Widening one needs a reason in the PR.
 - **Change management:** do not bypass hooks, failing checks or required reviews on your own; if one blocks you, stop and ask.
 - **Audit trail:** a change that writes sensitive data or settings must leave a record of who changed what and when.
-- **Dependencies:** keep `example/pubspec.lock` and `example/ios/Podfile.lock` committed and in sync (`flutter pub get`, `pod install`); the plugin root tracks no lockfile, prefer maintained packages, and treat new HIGH/CRITICAL advisories as blockers.
+- **Dependencies:** keep `example/pubspec.lock` and `example/ios/Podfile.lock` committed and in sync (`flutter pub get`, `pod install`); the plugin root tracks no lockfile, prefer maintained packages, and treat new HIGH/CRITICAL advisories as blockers. If your change needs a dependency bump, put it in its own commit and mention it in the PR; do not upgrade unrelated packages.
+- **Keep this file current:** if your change makes a command, path, version or rule in this file wrong, fix the file in the same PR.
 - **Repo specifics:** Public repo: never commit tokens, real customer project ids, consent strings or the Beads DB (it is local-only). Never log consent payloads or user tokens.
 
 ## Contributor Protocol
