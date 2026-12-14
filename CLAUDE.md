@@ -62,7 +62,7 @@ flutter test --coverage && awk 'BEGIN { total = 0; hit = 0 } /^LF:/ { total += s
 1. **Before Starting**: Check current coverage with `flutter test --coverage`
 2. **During Development**: Add tests alongside code changes
 3. **Before Committing**: Verify coverage meets the 94% CI gate (target: 95%)
-4. **If Coverage Below the Target**: Focus on priority areas listed in TESTING.md
+4. **If Coverage Below the Target**: Use the coverage report workflow in TESTING.md (`coverage/lcov.info`) to find the least-covered files
 
 ### Testing Documentation Reference
 - **Comprehensive Guide**: [TESTING.md](TESTING.md) - Complete testing documentation
