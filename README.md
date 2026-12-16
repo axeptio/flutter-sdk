@@ -8,7 +8,7 @@
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT) [![Android SDK Version](https://img.shields.io/badge/Android%20SDK-%3E%3D%2026-blue)](https://developer.android.com/studio) [![iOS Version Support](https://img.shields.io/badge/iOS%20Version-%3E%3D%2015.0-blue)](https://developer.apple.com) [![Axeptio Flutter SDK Version](https://img.shields.io/github/v/release/axeptio/flutter-sdk)](https://github.com/axeptio/flutter-sdk/releases) [![Flutter Version](https://img.shields.io/badge/flutter-%3E%3D%203.3.0-blue)](https://flutter.dev) [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/axeptio/flutter-sdk/pulls)
 
 > **Status: LTS.** 3.1.1 is the long-term-support version of the Flutter SDK: it works, but known bugs are not always fixed and it gets no new features. Versions older than 3.1.1 (2.x included) are deprecated: upgrade at least to 3.1.1.
-> The supported way to collect consent in a Flutter app is the headless API: see the [Flutter section of the integration guide](https://github.com/axeptio/headless-cmp-client/blob/master/docs/guides/headless-other.md#flutter).
+> The supported way to collect consent in a Flutter app is the headless API: see the [Flutter section of the integration guide](https://github.com/axeptio/headless-cmp-client/blob/master/docs/guides/headless-other.md#flutter). The rest of this README documents the 3.1.1 LTS SDK, for apps that already use it.
 
 > **Upgrading from 2.x?** 2.x is deprecated. See the [2.0.19 README](https://github.com/axeptio/flutter-sdk/blob/2.0.19/README.md) — it uses native iOS/Android SDKs and requires Maven/CocoaPods credentials. Version 3.x is a pure Flutter WebView implementation with no native SDK dependencies.
 
