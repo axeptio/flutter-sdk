@@ -442,7 +442,7 @@ This is useful if you want to show the popup at a specific moment based on app f
 
 <br><br><br>
 ## Sharing Consents with Web Views
-The SDK can share the user's consent with your website, in both directions. It works for both services, **brands** (`AxeptioService.brands`) and **publishers** (`AxeptioService.publishers`): the SDK appends the token and sends the consent proof whatever the service.
+The SDK can share the user's consent with your website, in both directions. It works for both services, **brands** (`AxeptioService.brands`) and **publishers** (`AxeptioService.publishers`): the SDK appends the token and sends the consent proof for either service.
 
 The consent travels as a token in the `axeptio_token` URL parameter. The Axeptio widget on your website reads it and restores the consent saved in the app, so the banner does not show again.
 
