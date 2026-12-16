@@ -16,7 +16,7 @@
 
 
 
-This repository demonstrates the integration of the **Axeptio Flutter SDK** into mobile applications, enabling seamless consent management for both brands and publishers, tailored to your specific requirements.
+This repository documents the integration of the **Axeptio Flutter SDK** (LTS 3.1.1), a WebView-based SDK for brands and publishers. Use it only to maintain an app that already depends on `axeptio_sdk`. For a new integration, use the headless API: see the [Flutter section of the integration guide](https://github.com/axeptio/headless-cmp-client/blob/master/docs/guides/headless-other.md#flutter).
 <br><br>
 ## Table of Contents
 1. [Setup and Installation](#setup-and-installation)
@@ -43,7 +43,9 @@ This repository demonstrates the integration of the **Axeptio Flutter SDK** into
 14. [Local Test](#local-test)
 <br><br><br>
 ## Setup and Installation
-To integrate the Axeptio SDK into your Flutter project, run the following command in your terminal:
+> **Legacy path (LTS 3.1.1).** The steps below are for apps that already use `axeptio_sdk`. The supported path for a new integration is the headless API: see the [Flutter section of the integration guide](https://github.com/axeptio/headless-cmp-client/blob/master/docs/guides/headless-other.md#flutter).
+
+To add the LTS SDK to an existing Flutter project, run the following command in your terminal:
 ```bash
 flutter pub add axeptio_sdk
 ```
@@ -98,6 +100,8 @@ The iOS plugin supports both CocoaPods and Swift Package Manager. With SPM enabl
 
 <br><br><br>
 ## SDK Initialization
+> **Legacy path (LTS 3.1.1).** `initialize` and `setupUI` belong to the WebView-based LTS SDK. For a new integration, use the headless API: see the [Flutter section of the integration guide](https://github.com/axeptio/headless-cmp-client/blob/master/docs/guides/headless-other.md#flutter).
+
 To initialize the Axeptio SDK on app startup, select either **brands** or **publishers** depending on your use case. The SDK is `initialized` through the AxeptioService enum and requires your `client_id`, `cookies_version`, and optionally a `consent_token`.
 
 ### Brands
