@@ -442,7 +442,19 @@ This is useful if you want to show the popup at a specific moment based on app f
 
 <br><br><br>
 ## Sharing Consents with Web Views
-For **publishers**, the SDK provides a feature to share the user's consent status with web views by appending the **Axeptio token** as a query parameter.
+The SDK can share the user's consent with your website, in both directions. It works for both services, **brands** (`AxeptioService.brands`) and **publishers** (`AxeptioService.publishers`): the SDK appends the token and sends the consent proof whatever the service.
+
+The consent travels as a token in the `axeptio_token` URL parameter. The Axeptio widget on your website reads it and restores the consent saved in the app, so the banner does not show again.
+
+### Conditions for a restore
+A consent is restored only when all of these hold:
+- **Same project:** the app's `client_id` is your website's project ID.
+- **Same configuration:** the app's `cookies_version` names the cookie configuration your website loads. Two different configurations never match, even with the same token.
+- **Production:** your website loads the production Axeptio widget. The SDK always uses the production widget.
+- **Not opt-out:** your website's consent mode is not `opt_out`. In that mode the widget does not restore from a token.
+
+### App to Web
+Append the **Axeptio token** to the URL as a query parameter. `axeptioToken` is `null` while the SDK has no token.
 ```dart
 final token = await axeptioSdk.axeptioToken;
 if (token != null) {
@@ -453,7 +465,19 @@ if (token != null) {
   // Will return: https://myurl.com?axeptio_token=[token]
 }
 ```
-This feature ensures that consent status is properly communicated across different parts of the application, including web content.
+
+### Web to App
+Pass the token of your website's visitor as the fourth argument of `initialize`. The widget in the app then restores the consent given on the website. The conditions above apply.
+
+Your website has to hand the token to the app, for example in a deep link. The Brands widget stores it as `$$token` in the `axeptio_cookies` cookie; the TCF widget stores it as `_ax_token` in `localStorage`.
+```dart
+await axeptioSdk.initialize(
+  AxeptioService.brands, // or AxeptioService.publishers
+  "your_client_id",
+  "your_cookies_version",
+  tokenFromWebsite,
+);
+```
 <br><br><br>
 
 ## Clearing User Consent
