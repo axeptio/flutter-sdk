@@ -17,7 +17,13 @@ class AxeptioConsentWebView: NSObject, FlutterPlatformView, WKScriptMessageHandl
     private let channel: FlutterMethodChannel
     private static let handlerName = "axeptioSdk"
 
-    init(frame: CGRect, viewId: Int64, args: [String: Any], messenger: FlutterBinaryMessenger) {
+    init(
+        frame: CGRect,
+        viewId: Int64,
+        args: [String: Any],
+        messenger: FlutterBinaryMessenger,
+        contentSizeCategory: UIContentSizeCategory = UIApplication.shared.preferredContentSizeCategory
+    ) {
         let contentController = WKUserContentController()
 
         // 1. localStorage injection at document start
@@ -61,7 +67,14 @@ class AxeptioConsentWebView: NSObject, FlutterPlatformView, WKScriptMessageHandl
             forMainFrameOnly: true
         ))
 
-        // 3. Configure WKWebView
+        // 3. Dynamic Type: a WKWebView keeps the page's text size whatever the system setting
+        contentController.addUserScript(WKUserScript(
+            source: Self.textSizeScript(percent: Self.textSizePercent(for: contentSizeCategory)),
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        ))
+
+        // 4. Configure WKWebView
         let config = WKWebViewConfiguration()
         config.userContentController = contentController
         config.websiteDataStore = .nonPersistent()
@@ -82,7 +95,7 @@ class AxeptioConsentWebView: NSObject, FlutterPlatformView, WKScriptMessageHandl
         contentController.add(WeakScriptMessageHandler(delegate: self), name: Self.handlerName)
         webView.navigationDelegate = self
 
-        // 4. Handle method calls from Dart (e.g. runJavaScript)
+        // 5. Handle method calls from Dart (e.g. runJavaScript)
         channel.setMethodCallHandler { [weak self] call, result in
             guard let self = self else {
                 result(FlutterError(code: "DISPOSED", message: "WebView disposed", details: nil))
@@ -106,7 +119,7 @@ class AxeptioConsentWebView: NSObject, FlutterPlatformView, WKScriptMessageHandl
             }
         }
 
-        // 5. Seed the stored widget cookies, then load the consent URL
+        // 6. Seed the stored widget cookies, then load the consent URL
         if let urlString = args["url"] as? String, let url = URL(string: urlString) {
             let storedCookies = args["storedCookies"] as? [String: String] ?? [:]
             seedCookies(storedCookies, host: url.host ?? "") { [weak self] in
@@ -121,6 +134,23 @@ class AxeptioConsentWebView: NSObject, FlutterPlatformView, WKScriptMessageHandl
     }
 
     func view() -> UIView { webView }
+
+    // incident: SUP-1391, the banner ignored Dynamic Type; scale with native body text, not UIFontMetrics (caps at 282%)
+    static func textSizePercent(for category: UIContentSizeCategory) -> Int {
+        let resolved: UIContentSizeCategory = category == .unspecified ? .large : category
+        func bodyPointSize(_ category: UIContentSizeCategory) -> CGFloat {
+            UIFont.preferredFont(
+                forTextStyle: .body,
+                compatibleWith: UITraitCollection(preferredContentSizeCategory: category)
+            ).pointSize
+        }
+        return Int((bodyPointSize(resolved) / bodyPointSize(.large) * 100).rounded())
+    }
+
+    // Inherited from the root, so it reaches the widget's shadow DOM; !important beats page CSS on <html>
+    static func textSizeScript(percent: Int) -> String {
+        "document.documentElement.style.setProperty('-webkit-text-size-adjust', '\(percent)%', 'important');"
+    }
 
     // incident: SUP-1282, an empty nonPersistent jar made the widget refetch the token consent and close
     private func seedCookies(_ cookies: [String: String], host: String, completion: @escaping () -> Void) {
