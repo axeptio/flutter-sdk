@@ -1,3 +1,9 @@
+## Unreleased
+
+### 🔧 Fixes
+
+- The consent cover video shows a still frame when playback is refused (Low Power Mode on iOS, an unsupported codec) instead of an empty block: a poster is derived from the cover's imgix URL on iOS and Android
+
 ## 3.1.1 - 2026-11-03
 
 ### 🔧 Fixes
