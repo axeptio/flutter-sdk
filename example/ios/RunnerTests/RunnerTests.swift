@@ -125,7 +125,8 @@ class DynamicTypeTextSizeTests: XCTestCase {
 
   private func loadPage(in webView: WKWebView) {
     webView.loadHTMLString(
-      "<html><body><p>Cookies</p></body></html>", baseURL: URL(string: "https://static.axept.io/"))
+      "<html><body><p style=\"font-size:16px\">Cookies</p></body></html>",
+      baseURL: URL(string: "https://static.axept.io/"))
     let loaded = expectation(description: "page loaded")
     func poll() {
       // readyState alone is already "complete" on the blank document before the HTML commits
@@ -181,6 +182,30 @@ class DynamicTypeTextSizeTests: XCTestCase {
     XCTAssertEqual(controller.userScripts.filter { $0.source == newScript }.count, 1)
     XCTAssertTrue(controller.userScripts.filter { $0.source == oldScript }.isEmpty)
     XCTAssertTrue(controller.userScripts.allSatisfy { $0.injectionTime == .atDocumentStart })
+  }
+
+  // On iPad the default content mode is desktop, where WebKit ignores -webkit-text-size-adjust
+  func testConsentViewRequestsMobileContentMode() {
+    let view = makeConsentView(category: .large)
+    let webView = view.view() as! WKWebView
+    XCTAssertEqual(webView.configuration.defaultWebpagePreferences.preferredContentMode, .mobile)
+  }
+
+  func testConsentViewScalesRenderedFontSize() {
+    let view = makeConsentView(category: .accessibilityExtraExtraExtraLarge)
+    let webView = view.view() as! WKWebView
+    loadPage(in: webView)
+    var fontSize: String?
+    let read = expectation(description: "font size read")
+    webView.evaluateJavaScript("getComputedStyle(document.querySelector('p')).fontSize") { value, _ in
+      fontSize = value as? String
+      read.fulfill()
+    }
+    wait(for: [read], timeout: 10)
+    let percent = AxeptioConsentWebView.textSizePercent(for: .accessibilityExtraExtraExtraLarge)
+    let expected = 16 * Double(percent) / 100
+    let actual = Double(fontSize?.replacingOccurrences(of: "px", with: "") ?? "") ?? 0
+    XCTAssertEqual(actual, expected, accuracy: 0.5, "rendered font size \(fontSize ?? "nil")")
   }
 
   func testDeallocatedViewStopsObservingTextSize() {

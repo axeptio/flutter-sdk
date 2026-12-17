@@ -79,6 +79,8 @@ class AxeptioConsentWebView: NSObject, FlutterPlatformView, WKScriptMessageHandl
         config.websiteDataStore = .nonPersistent()
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
+        // iPad defaults to desktop content mode, where WebKit ignores -webkit-text-size-adjust
+        config.defaultWebpagePreferences.preferredContentMode = .mobile
         webView = WKWebView(frame: frame, configuration: config)
         webView.isOpaque = false
         webView.backgroundColor = .clear
