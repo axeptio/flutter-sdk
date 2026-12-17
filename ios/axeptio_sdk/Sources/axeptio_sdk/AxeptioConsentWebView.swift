@@ -16,6 +16,8 @@ class AxeptioConsentWebView: NSObject, FlutterPlatformView, WKScriptMessageHandl
     private let webView: WKWebView
     private let channel: FlutterMethodChannel
     private static let handlerName = "axeptioSdk"
+    private var textSizeUserScript: WKUserScript
+    private var textSizeObserver: NSObjectProtocol?
 
     init(
         frame: CGRect,
@@ -68,11 +70,8 @@ class AxeptioConsentWebView: NSObject, FlutterPlatformView, WKScriptMessageHandl
         ))
 
         // 3. Dynamic Type: a WKWebView keeps the page's text size whatever the system setting
-        contentController.addUserScript(WKUserScript(
-            source: Self.textSizeScript(percent: Self.textSizePercent(for: contentSizeCategory)),
-            injectionTime: .atDocumentStart,
-            forMainFrameOnly: true
-        ))
+        textSizeUserScript = Self.textSizeUserScript(for: contentSizeCategory)
+        contentController.addUserScript(textSizeUserScript)
 
         // 4. Configure WKWebView
         let config = WKWebViewConfiguration()
@@ -94,6 +93,15 @@ class AxeptioConsentWebView: NSObject, FlutterPlatformView, WKScriptMessageHandl
 
         contentController.add(WeakScriptMessageHandler(delegate: self), name: Self.handlerName)
         webView.navigationDelegate = self
+        textSizeObserver = NotificationCenter.default.addObserver(
+            forName: UIContentSizeCategory.didChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            let category = notification.userInfo?[UIContentSizeCategory.newValueUserInfoKey]
+                as? UIContentSizeCategory ?? UIApplication.shared.preferredContentSizeCategory
+            self?.applyTextSize(for: category)
+        }
 
         // 5. Handle method calls from Dart (e.g. runJavaScript)
         channel.setMethodCallHandler { [weak self] call, result in
@@ -145,6 +153,24 @@ class AxeptioConsentWebView: NSObject, FlutterPlatformView, WKScriptMessageHandl
             ).pointSize
         }
         return Int((bodyPointSize(resolved) / bodyPointSize(.large) * 100).rounded())
+    }
+
+    private static func textSizeUserScript(for category: UIContentSizeCategory) -> WKUserScript {
+        WKUserScript(
+            source: textSizeScript(percent: textSizePercent(for: category)),
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        )
+    }
+
+    // Rescale the open page now, and swap the document-start script so later navigations keep the size
+    private func applyTextSize(for category: UIContentSizeCategory) {
+        let controller = webView.configuration.userContentController
+        let others = controller.userScripts.filter { $0 !== textSizeUserScript }
+        textSizeUserScript = Self.textSizeUserScript(for: category)
+        controller.removeAllUserScripts()
+        (others + [textSizeUserScript]).forEach(controller.addUserScript)
+        webView.evaluateJavaScript(textSizeUserScript.source)
     }
 
     // Inherited from the root, so it reaches the widget's shadow DOM; !important beats page CSS on <html>
@@ -232,6 +258,9 @@ class AxeptioConsentWebView: NSObject, FlutterPlatformView, WKScriptMessageHandl
     }
 
     deinit {
+        if let textSizeObserver = textSizeObserver {
+            NotificationCenter.default.removeObserver(textSizeObserver)
+        }
         webView.configuration.userContentController.removeScriptMessageHandler(forName: Self.handlerName)
         channel.setMethodCallHandler(nil)
     }

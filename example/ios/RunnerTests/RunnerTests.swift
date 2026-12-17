@@ -111,6 +111,87 @@ class DynamicTypeTextSizeTests: XCTestCase {
     XCTAssertEqual(scripts.first?.injectionTime, .atDocumentStart)
     XCTAssertEqual(scripts.first?.isForMainFrameOnly, true)
   }
+
+  private func computedTextSizeAdjust(_ webView: WKWebView) -> String? {
+    var value: String?
+    let done = expectation(description: "computed style read")
+    webView.evaluateJavaScript("getComputedStyle(document.body).webkitTextSizeAdjust") { result, _ in
+      value = result as? String
+      done.fulfill()
+    }
+    wait(for: [done], timeout: 10)
+    return value
+  }
+
+  private func loadPage(in webView: WKWebView) {
+    webView.loadHTMLString(
+      "<html><body><p>Cookies</p></body></html>", baseURL: URL(string: "https://static.axept.io/"))
+    let loaded = expectation(description: "page loaded")
+    func poll() {
+      // readyState alone is already "complete" on the blank document before the HTML commits
+      let js = "document.readyState === 'complete' && document.body.textContent === 'Cookies'"
+      webView.evaluateJavaScript(js) { ready, _ in
+        if ready as? Bool == true { loaded.fulfill() } else {
+          DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: poll)
+        }
+      }
+    }
+    poll()
+    wait(for: [loaded], timeout: 10)
+  }
+
+  private func postTextSizeChange(to category: UIContentSizeCategory) {
+    NotificationCenter.default.post(
+      name: UIContentSizeCategory.didChangeNotification, object: nil,
+      userInfo: [UIContentSizeCategory.newValueUserInfoKey: category])
+  }
+
+  func testOpenBannerRescalesWhenTextSizeChanges() {
+    let view = makeConsentView(category: .large)
+    let webView = view.view() as! WKWebView
+    loadPage(in: webView)
+    XCTAssertEqual(computedTextSizeAdjust(webView), "100%")
+
+    postTextSizeChange(to: .accessibilityExtraExtraExtraLarge)
+    let expected = "\(AxeptioConsentWebView.textSizePercent(for: .accessibilityExtraExtraExtraLarge))%"
+    let rescaled = expectation(description: "rescaled")
+    func poll(_ attempts: Int) {
+      webView.evaluateJavaScript("getComputedStyle(document.body).webkitTextSizeAdjust") { value, _ in
+        if value as? String == expected || attempts == 0 { rescaled.fulfill() } else {
+          DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { poll(attempts - 1) }
+        }
+      }
+    }
+    poll(50)
+    wait(for: [rescaled], timeout: 10)
+    XCTAssertEqual(computedTextSizeAdjust(webView), expected)
+  }
+
+  func testTextSizeChangeReplacesDocumentStartScript() {
+    let view = makeConsentView(category: .large)
+    let controller = (view.view() as! WKWebView).configuration.userContentController
+    let scriptCount = controller.userScripts.count
+
+    postTextSizeChange(to: .extraSmall)
+
+    let newScript = AxeptioConsentWebView.textSizeScript(
+      percent: AxeptioConsentWebView.textSizePercent(for: .extraSmall))
+    let oldScript = AxeptioConsentWebView.textSizeScript(percent: 100)
+    XCTAssertEqual(controller.userScripts.count, scriptCount)
+    XCTAssertEqual(controller.userScripts.filter { $0.source == newScript }.count, 1)
+    XCTAssertTrue(controller.userScripts.filter { $0.source == oldScript }.isEmpty)
+    XCTAssertTrue(controller.userScripts.allSatisfy { $0.injectionTime == .atDocumentStart })
+  }
+
+  func testDeallocatedViewStopsObservingTextSize() {
+    weak var released: AxeptioConsentWebView?
+    autoreleasepool {
+      let view = makeConsentView(category: .large)
+      released = view
+    }
+    XCTAssertNil(released)
+    postTextSizeChange(to: .extraLarge)
+  }
 }
 
 private class LoadDelegate: NSObject, WKNavigationDelegate {
