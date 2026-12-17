@@ -93,6 +93,9 @@ This ensures that your app targets devices running iOS 15 or later.
 ##### Swift Package Manager
 The iOS plugin supports both CocoaPods and Swift Package Manager. With SPM enabled (`flutter config --enable-swift-package-manager`), set the minimum deployment target to iOS 15.0 in your Xcode project instead of the `Podfile`.
 
+##### Dynamic Type
+The iOS consent WebView follows the user's system text size (Settings → Accessibility → Larger Text). The consent UI's text scales with the body font ratio, from 100% at the default size up to about 312% at the largest accessibility size, and rescales while open if the user changes the setting. Check that your layout around the SDK still fits at large sizes.
+
 <br><br><br>
 ## SDK Initialization
 To initialize the Axeptio SDK on app startup, select either **brands** or **publishers** depending on your use case. The SDK is `initialized` through the AxeptioService enum and requires your `client_id`, `cookies_version`, and optionally a `consent_token`.
