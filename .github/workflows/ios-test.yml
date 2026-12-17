@@ -1,0 +1,71 @@
+name: iOS tests
+
+on:
+  pull_request:
+    branches:
+      - "*"
+  push:
+    branches:
+      - master
+      - develop
+  workflow_dispatch:
+
+jobs:
+  xctest:
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.29.3'
+          channel: 'stable'
+          architecture: 'arm64'
+          cache: false
+
+      - name: Generate iOS project config and pods
+        working-directory: example
+        run: |
+          flutter pub get
+          flutter build ios --config-only --simulator
+
+      - name: Pick an available iPhone simulator
+        id: simulator
+        run: |
+          udid=$(xcrun simctl list devices available --json \
+            | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          if [ -z "$udid" ] || [ "$udid" = "null" ]; then
+            echo "No available iPhone simulator" >&2
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      - name: Run XCTest (RunnerTests)
+        working-directory: example/ios
+        env:
+          SIMULATOR_UDID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -workspace Runner.xcworkspace \
+            -scheme Runner \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
+            -only-testing:RunnerTests \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO | tee xctest.log
+
+      - name: Fail when no Dynamic Type test ran
+        working-directory: example/ios
+        run: |
+          passed=$(grep -c "DynamicTypeTextSizeTests .* passed" xctest.log || true)
+          echo "DynamicTypeTextSizeTests passed: $passed"
+          if [ "$passed" -lt 1 ]; then
+            echo "FAIL: no DynamicTypeTextSizeTests case ran" >&2
+            exit 1
+          fi
