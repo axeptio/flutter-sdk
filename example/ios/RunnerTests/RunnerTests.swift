@@ -138,7 +138,8 @@ class DynamicTypeTextSizeTests: XCTestCase {
       }
     }
     poll()
-    wait(for: [loaded], timeout: 10)
+    // The first page load launches WebKit's web, network and GPU processes; on a cold CI simulator that took over 10 s
+    wait(for: [loaded], timeout: 30)
   }
 
   private func postTextSizeChange(to category: UIContentSizeCategory) {
