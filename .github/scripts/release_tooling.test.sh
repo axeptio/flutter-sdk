@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 GUARD="$ROOT/.github/scripts/check_release_version.sh"
 BRANCH_GUARD="$ROOT/.github/scripts/check_release_branch.sh"
 CHANGELOG_GUARD="$ROOT/.github/scripts/check_changelog_entry.sh"
+PUBLISHED_GUARD="$ROOT/.github/scripts/check_published_version.sh"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 FAILED=0
@@ -56,27 +57,18 @@ else
 fi
 
 PUBLISH="$ROOT/.github/workflows/publish.yml"
-if grep -qF "git checkout --detach \"refs/tags/\$RELEASE_TAG\"" "$PUBLISH"; then
-  pass "publish.yml checks out the release tag"
-else
-  fail "publish.yml checks out the release tag"
-fi
-
-# test: a dispatch retry of a tag cut before the guards existed must still find them
+# A tag push runs publish.yml from the tagged commit, so the scripts come from the same checkout
 for script in check_release_version.sh check_release_branch.sh check_changelog_entry.sh; do
-  if grep -qF "\"\$RUNNER_TEMP/release-scripts/$script\"" "$PUBLISH"; then
-    pass "publish.yml runs $script from the branch copy"
+  if grep -qF "\".github/scripts/$script\"" "$PUBLISH"; then
+    pass "publish.yml runs $script from the tag checkout"
   else
-    fail "publish.yml runs $script from the branch copy"
+    fail "publish.yml runs $script from the tag checkout"
   fi
 done
-
-COPY_LINE="$(grep -n 'cp -R .github/scripts' "$PUBLISH" | head -n 1 | cut -d: -f1)"
-DETACH_LINE="$(grep -n 'git checkout --detach' "$PUBLISH" | head -n 1 | cut -d: -f1)"
-if [ -n "$COPY_LINE" ] && [ -n "$DETACH_LINE" ] && [ "$COPY_LINE" -lt "$DETACH_LINE" ]; then
-  pass "publish.yml copies the scripts before checking out the tag"
+if grep -qE 'cp -R .github/scripts|git checkout --detach' "$PUBLISH"; then
+  fail "publish.yml has no branch copy or second checkout"
 else
-  fail "publish.yml copies the scripts before checking out the tag"
+  pass "publish.yml has no branch copy or second checkout"
 fi
 
 DRY_RUN="$ROOT/.github/workflows/dry-run-publish.yml"
@@ -128,7 +120,7 @@ for doc in RELEASE_PROCESS.md CLAUDE.md CONTRIBUTING.md AGENTS.md; do
   fi
 done
 
-for needle in 'develop → master' 'publish.yml' 'release: published' 'dry-run-publish.yml' 'pre-release'; do
+for needle in 'develop → master' 'publish.yml' 'automated publishing' 'dry-run-publish.yml' 'pre-release'; do
   if grep -qiF "$needle" "$ROOT/RELEASE_PROCESS.md"; then
     pass "RELEASE_PROCESS.md documents $needle"
   else
@@ -216,5 +208,63 @@ expect_pass "tag reachable from origin/master passes" bash -c "cd '$REPO' && '$B
 expect_fail "tag not on origin/master fails" "is not on origin/master" bash -c "cd '$REPO' && '$BRANCH_GUARD' v3.3.0 master"
 expect_fail "missing tag fails the branch guard" "does not exist" bash -c "cd '$REPO' && '$BRANCH_GUARD' v9.0.0 master"
 expect_fail "missing branch argument fails" "Usage" "$BRANCH_GUARD" v3.2.0
+
+# The publish action reports success even when pub.dev refuses the upload
+API="$WORK/api"
+mkdir -p "$API/api/packages/axeptio_sdk/versions"
+touch "$API/api/packages/axeptio_sdk/versions/3.1.2"
+expect_pass "published version passes" env AXEPTIO_PUB_API_URL="file://$API" "$PUBLISHED_GUARD" 3.1.2 1 0
+expect_fail "unpublished version fails" "is not on pub.dev" env AXEPTIO_PUB_API_URL="file://$API" "$PUBLISHED_GUARD" 3.1.3 2 0
+expect_fail "missing version argument fails" "Usage" "$PUBLISHED_GUARD"
+# test: PUB_HOSTED_URL is pub's own mirror setting and must not redirect the check
+expect_pass "ignores PUB_HOSTED_URL" env PUB_HOSTED_URL="file://$WORK/no-such-mirror" AXEPTIO_PUB_API_URL="file://$API" "$PUBLISHED_GUARD" 3.1.2 1 0
+# test: a hung connection must not stall the job until the 6 h runner timeout
+if grep -qE 'curl .*--max-time [0-9]+' "$PUBLISHED_GUARD"; then
+  pass "pub.dev check bounds each request with --max-time"
+else
+  fail "pub.dev check bounds each request with --max-time"
+fi
+if awk '/name: Publish to pub.dev/{p=1} p && /check_published_version.sh/{f=1} END{exit !f}' "$PUBLISH"; then
+  pass "publish.yml checks pub.dev after the upload"
+else
+  fail "publish.yml checks pub.dev after the upload"
+fi
+
+# pub.dev automated publishing (OIDC) only accepts runs triggered by a tag push
+if awk '/^on:/{o=1} o && /^  push:/{p=1} p && /tags:/{f=1} /^jobs:/{exit} END{exit !f}' "$PUBLISH" \
+   && ! grep -qE '^  release:' "$PUBLISH"; then
+  pass "publish.yml runs on a tag push, not on a release event"
+else
+  fail "publish.yml runs on a tag push, not on a release event"
+fi
+if grep -qE '^ +id-token: write' "$PUBLISH" && grep -q 'dart-lang/setup-dart@' "$PUBLISH"; then
+  pass "publish.yml gets a pub.dev OIDC token"
+else
+  fail "publish.yml gets a pub.dev OIDC token"
+fi
+# Only the publish job gets an OIDC token, behind an environment a reviewer must approve
+job_block() { awk -v j="  $2:" '$0==j{p=1;next} p && /^  [a-z]/{exit} p' "$1"; }
+if job_block "$PUBLISH" publish | grep -qE '^    environment: pub\.dev$' \
+   && job_block "$PUBLISH" publish | grep -qE '^    needs: validate$'; then
+  pass "publish job runs after validate, in the pub.dev environment"
+else
+  fail "publish job runs after validate, in the pub.dev environment"
+fi
+if job_block "$PUBLISH" validate | grep -q 'flutter test' \
+   && ! job_block "$PUBLISH" validate | grep -qE 'id-token|setup-dart'; then
+  pass "validate job runs the tests without an OIDC token"
+else
+  fail "validate job runs the tests without an OIDC token"
+fi
+if grep -qi 'run the main publish workflow manually' "$ROOT/.github/workflows/dry-run-publish.yml"; then
+  fail "dry-run-publish.yml does not tell people to run publish.yml by hand"
+else
+  pass "dry-run-publish.yml does not tell people to run publish.yml by hand"
+fi
+if grep -rqE 'PUB_DEV_PUBLISH_|k-paxian/dart-package-publisher' "$ROOT/.github/workflows"; then
+  fail "no workflow uses stored pub.dev credentials"
+else
+  pass "no workflow uses stored pub.dev credentials"
+fi
 
 exit "$FAILED"
