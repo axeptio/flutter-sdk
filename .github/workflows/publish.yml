@@ -49,14 +49,6 @@ jobs:
           fi
           echo "✅ Release tag $TAG exists"
 
-      - name: Keep release scripts from the workflow ref
-        run: cp -R .github/scripts "$RUNNER_TEMP/release-scripts"
-
-      - name: Check out release tag
-        env:
-          RELEASE_TAG: ${{ steps.resolve-tag.outputs.tag }}
-        run: git checkout --detach "refs/tags/$RELEASE_TAG"
-
       - name: Extract version from release tag
         id: extract-version
         env:
@@ -70,12 +62,12 @@ jobs:
       - name: Check pubspec.yaml version matches tag
         env:
           RELEASE_TAG: ${{ steps.resolve-tag.outputs.tag }}
-        run: '"$RUNNER_TEMP/release-scripts/check_release_version.sh" "$RELEASE_TAG"'
+        run: '".github/scripts/check_release_version.sh" "$RELEASE_TAG"'
 
       - name: Check release tag is on master
         env:
           RELEASE_TAG: ${{ steps.resolve-tag.outputs.tag }}
-        run: '"$RUNNER_TEMP/release-scripts/check_release_branch.sh" "$RELEASE_TAG" master'
+        run: '".github/scripts/check_release_branch.sh" "$RELEASE_TAG" master'
 
       - name: Check if version exists on pub.dev
         env:
@@ -99,7 +91,7 @@ jobs:
       - name: Check if version exists in CHANGELOG
         env:
           EXTRACT_VERSION_VERSION: ${{ steps.extract-version.outputs.version }}
-        run: '"$RUNNER_TEMP/release-scripts/check_changelog_entry.sh" "${EXTRACT_VERSION_VERSION}"'
+        run: '".github/scripts/check_changelog_entry.sh" "${EXTRACT_VERSION_VERSION}"'
 
       - name: Install dependencies
         run: flutter pub get

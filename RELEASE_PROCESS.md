@@ -20,6 +20,13 @@ The upload job runs in the `pub.dev` environment. In the repository settings, th
 must have required reviewers, so a second person approves every upload. A tag ruleset should
 restrict who can create `v*` tags.
 
+A tag push runs `publish.yml` as it is at the tagged commit, so a tag on a commit with a modified
+workflow could skip its checks. Before approving the `pub.dev` deployment, the reviewer confirms:
+
+- the run's commit is on `master`;
+- the `validate` job passed;
+- the version matches the GitHub Release being shipped.
+
 ## 1. Prepare the release on `develop`
 
 1. Bump `version:` in `pubspec.yaml` to the release version, e.g. `3.1.0`.
@@ -49,7 +56,8 @@ Publishing the release pushes the tag, which triggers `publish.yml`. It:
 
 To retry after a transient failure, such as a pub.dev outage, re-run the failed run from
 [GitHub Actions](https://github.com/axeptio/flutter-sdk/actions/workflows/publish.yml). A re-run
-keeps the tag-push trigger, so pub.dev accepts it.
+keeps the tag-push trigger, so pub.dev accepts it. Check pub.dev first: if the upload went
+through and only the final check failed, a re-run fails because the version already exists.
 
 ## Pre-releases
 
@@ -78,4 +86,4 @@ with a `release_tag` before publishing. It runs the same version, `master`, pub.
 | Version already exists on pub.dev             | Release a new, higher version                                         |
 | No `## X.Y.Z` heading in `CHANGELOG.md`       | Add the entry via `develop` → `master`, then release a new tag        |
 | Analysis or tests fail                        | Fix on `develop`, promote to `master`, release a new tag              |
-| Version not on pub.dev after the upload       | Read the publish log, check automated publishing, re-run              |
+| Version not on pub.dev after the upload       | Check pub.dev first; re-run only if the version is still missing      |
