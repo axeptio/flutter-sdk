@@ -124,6 +124,12 @@ class DynamicTypeTextSizeTests: XCTestCase {
   }
 
   private func loadPage(in webView: WKWebView) {
+    // WebKit throttles a web view that is in no window, so its first load can stall on a CI simulator
+    let window = UIApplication.shared.connectedScenes
+      .compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+    XCTAssertNotNil(window, "the test host app has no key window to attach the web view to")
+    window?.addSubview(webView)
+    addTeardownBlock { webView.removeFromSuperview() }
     webView.loadHTMLString(
       "<html><body><p style=\"font-size:16px\">Cookies</p></body></html>",
       baseURL: URL(string: "https://static.axept.io/"))
@@ -138,7 +144,6 @@ class DynamicTypeTextSizeTests: XCTestCase {
       }
     }
     poll()
-    // The first page load launches WebKit's web, network and GPU processes; on a cold CI simulator that took over 10 s
     wait(for: [loaded], timeout: 30)
   }
 
