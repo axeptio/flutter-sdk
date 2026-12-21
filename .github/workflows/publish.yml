@@ -153,6 +153,12 @@ jobs:
             flutter: true
             skipTests: true
 
+      # The publish action exits 0 even when pub.dev refuses the upload
+      - name: Check version is on pub.dev
+        env:
+          EXTRACT_VERSION_VERSION: ${{ steps.extract-version.outputs.version }}
+        run: '"$RUNNER_TEMP/release-scripts/check_published_version.sh" "${EXTRACT_VERSION_VERSION}"'
+
       - name: Publish Summary
         env:
           EXTRACT_VERSION_VERSION: ${{ steps.extract-version.outputs.version }}
