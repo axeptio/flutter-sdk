@@ -1,3 +1,14 @@
+## 3.1.2 - 2026-12-21
+
+### 🔧 Fixes
+
+- iOS: the consent banner text follows the system text size (Dynamic Type), up to the largest accessibility size, and rescales while the banner is open; on iPad the WebView requests mobile content mode so the scaling applies there too (SUP-1391, #120)
+
+### 🛠 Maintenance
+
+- CI: an iOS XCTest job runs the `RunnerTests` suite on a macOS runner for every PR (#120)
+- CI: GitHub Actions are pinned to commit SHAs, Dependabot updates them, and workflow inputs reach scripts through `env`
+
 ## 3.1.1 - 2026-11-03
 
 ### 🔧 Fixes
