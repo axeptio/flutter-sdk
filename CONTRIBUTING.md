@@ -283,7 +283,7 @@ Releases follow one path: `develop` → `master` PR → GitHub Release → `publ
 See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the full steps.
 
 - The version bump is manual: set `version:` in `pubspec.yaml` and add a `## X.Y.Z` entry to `CHANGELOG.md` on `develop`.
-- Publishing a GitHub Release tagged `vX.Y.Z` on `master` triggers `publish.yml`, which fails if `pubspec.yaml` does not match the tag.
+- Publishing a GitHub Release tagged `vX.Y.Z` on `master` pushes the tag, which triggers `publish.yml`. It fails if `pubspec.yaml` does not match the tag, and publishes through pub.dev automated publishing (OIDC), with no stored credentials.
 - Pre-releases (e.g. `3.1.0-beta.1`) use the same path with a suffixed version and the GitHub "pre-release" flag.
 - `dry-run-publish.yml` validates a release tag without publishing.
 
