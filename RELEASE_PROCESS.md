@@ -13,7 +13,12 @@ entry must already be on `master` at the tag.
 It publishes through pub.dev automated publishing: GitHub gives the job a short-lived OIDC
 token, so no pub.dev credentials are stored in the repository. On pub.dev, `axeptio_sdk` →
 Admin → Automated publishing must allow repository `axeptio/flutter-sdk` with tag pattern
-`v{{version}}`. pub.dev rejects runs started any other way, such as a manual dispatch.
+`v{{version}}` and require the GitHub Actions environment `pub.dev`. pub.dev rejects runs
+started any other way, such as a manual dispatch.
+
+The upload job runs in the `pub.dev` environment. In the repository settings, that environment
+must have required reviewers, so a second person approves every upload. A tag ruleset should
+restrict who can create `v*` tags.
 
 ## 1. Prepare the release on `develop`
 
@@ -39,7 +44,7 @@ Publishing the release pushes the tag, which triggers `publish.yml`. It:
 - fails if the version already exists on pub.dev;
 - fails if `CHANGELOG.md` has no `## 3.1.0` heading;
 - runs `flutter analyze`, `flutter test` and `dart pub publish --dry-run`;
-- publishes to pub.dev;
+- waits for a reviewer to approve the `pub.dev` environment, then publishes to pub.dev;
 - fails if pub.dev does not serve the version afterwards.
 
 To retry after a transient failure, such as a pub.dev outage, re-run the failed run from

@@ -2,7 +2,7 @@ name: Dry-run Publish to pub.dev
 
 # This workflow performs a dry-run publish validation using a specified release tag
 # Use this to validate a GitHub release before running the actual publish workflow
-# Note: For actual releases, run the main publish workflow manually with the same tag
+# Note: publish.yml runs on its own when the release tag is pushed; it cannot be started by hand
 
 on:
   workflow_dispatch:

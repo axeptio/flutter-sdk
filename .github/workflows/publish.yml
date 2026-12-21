@@ -8,20 +8,20 @@ on:
       - 'v[0-9]+.[0-9]+.[0-9]+*'
 
 jobs:
-  publish:
+  # Every check runs here, without an OIDC token: the token is fetched in the publish job, right before the upload
+  validate:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # pub.dev OIDC token, set up by dart-lang/setup-dart
+    outputs:
+      tag: ${{ steps.resolve-tag.outputs.tag }}
+      version: ${{ steps.extract-version.outputs.version }}
     steps:
       - name: Clone repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Before Flutter, so Flutter's dart comes first on PATH; it reads the token setup-dart configures
-      - name: Set up pub.dev OIDC token
-        uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
@@ -116,28 +116,52 @@ jobs:
           echo "Running dry-run publish for version: $VERSION"
           dart pub publish --dry-run
 
+  # Needs approval in the pub.dev environment; pub.dev automated publishing requires the same environment
+  publish:
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: pub.dev
+    permissions:
+      contents: read
+      id-token: write # pub.dev OIDC token, set up by dart-lang/setup-dart
+    steps:
+      - name: Clone repository at the release tag
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # Before Flutter, so Flutter's dart comes first on PATH; it reads the token setup-dart configures
+      - name: Set up pub.dev OIDC token
+        uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: 'stable'
+          flutter-version: '3.29.3'
+          cache: false
+      - name: Install dependencies
+        run: flutter pub get
+
       - name: Publish to pub.dev
         run: dart pub publish --force
 
       # Belt and braces: confirm pub.dev serves the version before reporting success
       - name: Check version is on pub.dev
         env:
-          EXTRACT_VERSION_VERSION: ${{ steps.extract-version.outputs.version }}
-        run: '"$RUNNER_TEMP/release-scripts/check_published_version.sh" "${EXTRACT_VERSION_VERSION}"'
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: .github/scripts/check_published_version.sh "$VERSION"
 
       - name: Publish Summary
         env:
-          EXTRACT_VERSION_VERSION: ${{ steps.extract-version.outputs.version }}
-          RESOLVE_TAG_TAG: ${{ steps.resolve-tag.outputs.tag }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          TAG: ${{ needs.validate.outputs.tag }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
-          VERSION="${EXTRACT_VERSION_VERSION}"
           {
             echo "## 📦 Stable Release Summary"
             echo "✅ Version **v$VERSION** published successfully to pub.dev!"
             echo ""
             echo "### Release Information"
-            echo "- **Tag**: ${RESOLVE_TAG_TAG}"
+            echo "- **Tag**: ${TAG}"
             echo "- **Version**: $VERSION"
             echo "- **Triggered by**: ${EVENT_NAME}"
             echo ""

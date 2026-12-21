@@ -251,6 +251,25 @@ if grep -qE '^ +id-token: write' "$PUBLISH" && grep -q 'dart-lang/setup-dart@' "
 else
   fail "publish.yml gets a pub.dev OIDC token"
 fi
+# Only the publish job gets an OIDC token, behind an environment a reviewer must approve
+job_block() { awk -v j="  $2:" '$0==j{p=1;next} p && /^  [a-z]/{exit} p' "$1"; }
+if job_block "$PUBLISH" publish | grep -qE '^    environment: pub\.dev$' \
+   && job_block "$PUBLISH" publish | grep -qE '^    needs: validate$'; then
+  pass "publish job runs after validate, in the pub.dev environment"
+else
+  fail "publish job runs after validate, in the pub.dev environment"
+fi
+if job_block "$PUBLISH" validate | grep -q 'flutter test' \
+   && ! job_block "$PUBLISH" validate | grep -qE 'id-token|setup-dart'; then
+  pass "validate job runs the tests without an OIDC token"
+else
+  fail "validate job runs the tests without an OIDC token"
+fi
+if grep -qi 'run the main publish workflow manually' "$ROOT/.github/workflows/dry-run-publish.yml"; then
+  fail "dry-run-publish.yml does not tell people to run publish.yml by hand"
+else
+  pass "dry-run-publish.yml does not tell people to run publish.yml by hand"
+fi
 if grep -rqE 'PUB_DEV_PUBLISH_|k-paxian/dart-package-publisher' "$ROOT/.github/workflows"; then
   fail "no workflow uses stored pub.dev credentials"
 else
