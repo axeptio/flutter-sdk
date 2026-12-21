@@ -287,28 +287,18 @@ See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the full steps.
 - Pre-releases (e.g. `3.1.0-beta.1`) use the same path with a suffixed version and the GitHub "pre-release" flag.
 - `dry-run-publish.yml` validates a release tag without publishing.
 
-**Choosing the version** (guidance, not automation):
-- `fix`: patch (3.0.0 → 3.0.1)
-- `feat`: minor (3.0.0 → 3.1.0)
-- `BREAKING CHANGE`: major (3.0.0 → 4.0.0)
+**Choosing the version** (guidance, not automation). The current version is 3.1.2 (LTS):
+- `fix`: patch (3.1.2 → 3.1.3)
+- `feat`: minor (3.1.2 → 3.2.0)
+- `BREAKING CHANGE`: major (3.1.2 → 4.0.0)
 
 ## SDK Version Management
 
-When updating native SDK dependencies:
+The plugin has no native Axeptio SDK dependency: 3.x renders the consent widget in a WebView.
+- Android: `android/build.gradle` depends on no Axeptio Android SDK.
+- iOS: `ios/axeptio_sdk.podspec` depends only on `Flutter`, and `ios/axeptio_sdk/Package.swift` serves Swift Package Manager. The plugin supports both CocoaPods and Swift Package Manager.
 
-### Android
-Update `android/build.gradle`:
-```gradle
-dependencies {
-    implementation("io.axept.android:android-sdk:x.x.x")
-}
-```
-
-### iOS
-Update `ios/axeptio_sdk.podspec`:
-```ruby
-s.dependency "AxeptioIOSSDK", "x.x.x"
-```
+There is no native SDK version to bump. A release changes only the plugin version (see [Release Process](#release-process)).
 
 ## Getting Help
 

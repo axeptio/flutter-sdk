@@ -98,6 +98,23 @@ flutter test --name "SDK Initialization"
 flutter test --reporter expanded
 ```
 
+### iOS XCTests
+
+The native iOS tests live in `example/ios/RunnerTests/RunnerTests.swift` and run on a simulator. CI runs them in `.github/workflows/ios-test.yml` (macOS runner) and fails if no `DynamicTypeTextSizeTests` case ran.
+
+```bash
+# Generate the iOS project config and pods first
+cd example && flutter pub get && flutter build ios --config-only --simulator && cd ..
+
+# Run the RunnerTests XCTest target; use any simulator from `xcrun simctl list devices available`
+cd example/ios && xcodebuild test \
+  -workspace Runner.xcworkspace \
+  -scheme Runner \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  -only-testing:RunnerTests \
+  CODE_SIGNING_ALLOWED=NO
+```
+
 ### Coverage Report Generation
 
 ```bash

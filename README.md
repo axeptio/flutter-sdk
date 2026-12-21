@@ -7,13 +7,16 @@
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT) [![Android SDK Version](https://img.shields.io/badge/Android%20SDK-%3E%3D%2026-blue)](https://developer.android.com/studio) [![iOS Version Support](https://img.shields.io/badge/iOS%20Version-%3E%3D%2015.0-blue)](https://developer.apple.com) [![Axeptio Flutter SDK Version](https://img.shields.io/github/v/release/axeptio/flutter-sdk)](https://github.com/axeptio/flutter-sdk/releases) [![Flutter Version](https://img.shields.io/badge/flutter-%3E%3D%203.3.0-blue)](https://flutter.dev) [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/axeptio/flutter-sdk/pulls)
 
-> **Upgrading from 2.x?** See the [2.0.19 README](https://github.com/axeptio/flutter-sdk/blob/2.0.19/README.md) — it uses native iOS/Android SDKs and requires Maven/CocoaPods credentials. Version 3.x is a pure Flutter WebView implementation with no native SDK dependencies.
+> **Status: LTS.** 3.1.2 is the long-term-support version of the Flutter SDK: it works, but known bugs are not always fixed and it gets no new features. Versions older than 3.1.1 (2.x included) are deprecated: upgrade at least to 3.1.1.
+> The supported way to collect consent in a Flutter app is the headless API: see the [Flutter section of the integration guide](https://github.com/axeptio/headless-cmp-client/blob/master/docs/guides/headless-other.md#flutter). The rest of this README documents the 3.1.2 LTS SDK, for apps that already use it.
+
+> **Upgrading from 2.x?** 2.x is deprecated. See the [2.0.19 README](https://github.com/axeptio/flutter-sdk/blob/2.0.19/README.md) — it uses native iOS/Android SDKs and requires Maven/CocoaPods credentials. Version 3.x is a pure Flutter WebView implementation with no native SDK dependencies.
 
 
 
 
 
-This repository demonstrates the integration of the **Axeptio Flutter SDK** into mobile applications, enabling seamless consent management for both brands and publishers, tailored to your specific requirements.
+This repository documents the integration of the **Axeptio Flutter SDK** (LTS 3.1.2), a WebView-based SDK for brands and publishers. Use it only to maintain an app that already depends on `axeptio_sdk`. For a new integration, use the headless API: see the [Flutter section of the integration guide](https://github.com/axeptio/headless-cmp-client/blob/master/docs/guides/headless-other.md#flutter).
 <br><br>
 ## Table of Contents
 1. [Setup and Installation](#setup-and-installation)
@@ -40,7 +43,9 @@ This repository demonstrates the integration of the **Axeptio Flutter SDK** into
 14. [Local Test](#local-test)
 <br><br><br>
 ## Setup and Installation
-To integrate the Axeptio SDK into your Flutter project, run the following command in your terminal:
+> **Legacy path (LTS 3.1.2).** The steps below are for apps that already use `axeptio_sdk`. The supported path for a new integration is the headless API: see the [Flutter section of the integration guide](https://github.com/axeptio/headless-cmp-client/blob/master/docs/guides/headless-other.md#flutter).
+
+To add the LTS SDK to an existing Flutter project, run the following command in your terminal:
 ```bash
 flutter pub add axeptio_sdk
 ```
@@ -51,7 +56,7 @@ Alternatively, you can manually add the dependency to your `pubspec.yaml` under 
 dependencies:
   flutter:
     sdk: flutter
-  axeptio_sdk: ^3.1.1
+  axeptio_sdk: ^3.1.2
 ```
 
 ### Navigator Key Setup
@@ -93,8 +98,13 @@ This ensures that your app targets devices running iOS 15 or later.
 ##### Swift Package Manager
 The iOS plugin supports both CocoaPods and Swift Package Manager. With SPM enabled (`flutter config --enable-swift-package-manager`), set the minimum deployment target to iOS 15.0 in your Xcode project instead of the `Podfile`.
 
+##### Dynamic Type
+The iOS consent WebView follows the user's system text size (Settings → Accessibility → Larger Text). The consent UI's text scales with the body font ratio, from 100% at the default size up to about 312% at the largest accessibility size, and rescales while open if the user changes the setting. Check that your layout around the SDK still fits at large sizes.
+
 <br><br><br>
 ## SDK Initialization
+> **Legacy path (LTS 3.1.2).** `initialize` and `setupUI` belong to the WebView-based LTS SDK. For a new integration, use the headless API: see the [Flutter section of the integration guide](https://github.com/axeptio/headless-cmp-client/blob/master/docs/guides/headless-other.md#flutter).
+
 To initialize the Axeptio SDK on app startup, select either **brands** or **publishers** depending on your use case. The SDK is `initialized` through the AxeptioService enum and requires your `client_id`, `cookies_version`, and optionally a `consent_token`.
 
 ### Brands
@@ -442,7 +452,19 @@ This is useful if you want to show the popup at a specific moment based on app f
 
 <br><br><br>
 ## Sharing Consents with Web Views
-For **publishers**, the SDK provides a feature to share the user's consent status with web views by appending the **Axeptio token** as a query parameter.
+The SDK can share the user's consent with your website, in both directions. It works for both services, **brands** (`AxeptioService.brands`) and **publishers** (`AxeptioService.publishers`): the SDK appends the token and sends the consent proof for either service.
+
+The consent travels as a token in the `axeptio_token` URL parameter. The Axeptio widget on your website reads it and restores the consent saved in the app, so the banner does not show again.
+
+### Conditions for a restore
+A consent is restored only when all of these hold:
+- **Same project:** the app's `client_id` is your website's project ID.
+- **Same configuration:** the app's `cookies_version` names the cookie configuration your website loads. Two different configurations never match, even with the same token.
+- **Production:** your website loads the production Axeptio widget. The SDK always uses the production widget.
+- **Not opt-out:** your website's consent mode is not `opt_out`. In that mode the widget does not restore from a token.
+
+### App to Web
+Append the **Axeptio token** to the URL as a query parameter. `axeptioToken` is `null` while the SDK has no token.
 ```dart
 final token = await axeptioSdk.axeptioToken;
 if (token != null) {
@@ -453,7 +475,19 @@ if (token != null) {
   // Will return: https://myurl.com?axeptio_token=[token]
 }
 ```
-This feature ensures that consent status is properly communicated across different parts of the application, including web content.
+
+### Web to App
+Pass the token of your website's visitor as the fourth argument of `initialize`. The widget in the app then restores the consent given on the website. The conditions above apply.
+
+Your website has to hand the token to the app, for example in a deep link. The Brands widget stores it as `$$token` in the `axeptio_cookies` cookie; the TCF widget stores it as `_ax_token` in `localStorage`.
+```dart
+await axeptioSdk.initialize(
+  AxeptioService.brands, // or AxeptioService.publishers
+  "your_client_id",
+  "your_cookies_version",
+  tokenFromWebsite,
+);
+```
 <br><br><br>
 
 ## Clearing User Consent
