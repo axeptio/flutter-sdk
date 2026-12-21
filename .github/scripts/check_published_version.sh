@@ -4,7 +4,8 @@ set -euo pipefail
 VERSION="${1:-}"
 ATTEMPTS="${2:-10}"
 DELAY="${3:-15}"
-HOST="${PUB_HOSTED_URL:-https://pub.dev}"
+# Own variable, not PUB_HOSTED_URL: pub reads that one, and a runner mirror would hide pub.dev
+HOST="${AXEPTIO_PUB_API_URL:-https://pub.dev}"
 
 if [ -z "$VERSION" ]; then
   echo "Usage: $0 <version> [attempts] [delay-seconds]" >&2
@@ -13,7 +14,7 @@ fi
 
 URL="$HOST/api/packages/axeptio_sdk/versions/$VERSION"
 for ((i = 1; i <= ATTEMPTS; i++)); do
-  if curl -fsS -o /dev/null "$URL" 2>/dev/null; then
+  if curl -fsS --connect-timeout 10 --max-time 20 -o /dev/null "$URL" 2>/dev/null; then
     echo "✅ axeptio_sdk $VERSION is on pub.dev"
     exit 0
   fi

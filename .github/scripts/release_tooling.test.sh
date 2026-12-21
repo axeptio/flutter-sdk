@@ -222,9 +222,17 @@ expect_fail "missing branch argument fails" "Usage" "$BRANCH_GUARD" v3.2.0
 API="$WORK/api"
 mkdir -p "$API/api/packages/axeptio_sdk/versions"
 touch "$API/api/packages/axeptio_sdk/versions/3.1.2"
-expect_pass "published version passes" env PUB_HOSTED_URL="file://$API" "$PUBLISHED_GUARD" 3.1.2 1 0
-expect_fail "unpublished version fails" "is not on pub.dev" env PUB_HOSTED_URL="file://$API" "$PUBLISHED_GUARD" 3.1.3 2 0
+expect_pass "published version passes" env AXEPTIO_PUB_API_URL="file://$API" "$PUBLISHED_GUARD" 3.1.2 1 0
+expect_fail "unpublished version fails" "is not on pub.dev" env AXEPTIO_PUB_API_URL="file://$API" "$PUBLISHED_GUARD" 3.1.3 2 0
 expect_fail "missing version argument fails" "Usage" "$PUBLISHED_GUARD"
+# test: PUB_HOSTED_URL is pub's own mirror setting and must not redirect the check
+expect_pass "ignores PUB_HOSTED_URL" env PUB_HOSTED_URL="file://$WORK/no-such-mirror" AXEPTIO_PUB_API_URL="file://$API" "$PUBLISHED_GUARD" 3.1.2 1 0
+# test: a hung connection must not stall the job until the 6 h runner timeout
+if grep -qE 'curl .*--max-time [0-9]+' "$PUBLISHED_GUARD"; then
+  pass "pub.dev check bounds each request with --max-time"
+else
+  fail "pub.dev check bounds each request with --max-time"
+fi
 if awk '/name: Publish to pub.dev/{p=1} p && /check_published_version.sh/{f=1} END{exit !f}' "$PUBLISH"; then
   pass "publish.yml checks pub.dev after the upload"
 else
