@@ -287,10 +287,10 @@ See [RELEASE_PROCESS.md](RELEASE_PROCESS.md) for the full steps.
 - Pre-releases (e.g. `3.1.0-beta.1`) use the same path with a suffixed version and the GitHub "pre-release" flag.
 - `dry-run-publish.yml` validates a release tag without publishing.
 
-**Choosing the version** (guidance, not automation). The current version is 3.1.2 (LTS):
-- `fix`: patch (3.1.2 → 3.1.3)
-- `feat`: minor (3.1.2 → 3.2.0)
-- `BREAKING CHANGE`: major (3.1.2 → 4.0.0)
+**Choosing the version** (guidance, not automation). The current version is 3.1.3 (LTS):
+- `fix`: patch (3.1.3 → 3.1.4)
+- `feat`: minor (3.1.3 → 3.2.0)
+- `BREAKING CHANGE`: major (3.1.3 → 4.0.0)
 
 ## SDK Version Management
 

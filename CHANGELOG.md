@@ -1,3 +1,11 @@
+## 3.1.3 - 2026-12-21
+
+### 🛠 Maintenance
+
+- Release: the package is published to pub.dev with automated publishing (GitHub OIDC) instead of stored tokens, gated by the `pub.dev` environment; no SDK code changes (#127)
+- Release: the publish job fails when the version does not appear on pub.dev (#126)
+- Example: lockfiles regenerated with Flutter 3.29.3 (#127)
+
 ## 3.1.2 - 2026-12-21
 
 ### 🔧 Fixes
