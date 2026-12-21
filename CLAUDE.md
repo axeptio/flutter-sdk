@@ -106,7 +106,7 @@ Examples:
 See [RELEASE_PROCESS.md](RELEASE_PROCESS.md). One path: develop → master PR → GitHub Release → `publish.yml` → pub.dev.
 1. Bump `version:` in `pubspec.yaml` and add `## X.Y.Z` to `CHANGELOG.md` on `develop`
 2. Merge `develop` into `master` via PR
-3. Publish a GitHub Release tagged `vX.Y.Z` on `master`; `publish.yml` publishes on `release: published`
+3. Publish a GitHub Release tagged `vX.Y.Z` on `master`; the tag push triggers `publish.yml`, which publishes via pub.dev automated publishing (OIDC, no stored credentials)
 4. `publish.yml` fails when the `pubspec.yaml` version differs from the tag
 5. Pre-releases use a suffixed version (e.g. `3.1.0-beta.1`) and the GitHub "pre-release" flag
 6. Validate first with the `dry-run-publish.yml` workflow

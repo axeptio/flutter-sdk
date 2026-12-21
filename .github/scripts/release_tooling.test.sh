@@ -129,7 +129,7 @@ for doc in RELEASE_PROCESS.md CLAUDE.md CONTRIBUTING.md AGENTS.md; do
   fi
 done
 
-for needle in 'develop → master' 'publish.yml' 'release: published' 'dry-run-publish.yml' 'pre-release'; do
+for needle in 'develop → master' 'publish.yml' 'automated publishing' 'dry-run-publish.yml' 'pre-release'; do
   if grep -qiF "$needle" "$ROOT/RELEASE_PROCESS.md"; then
     pass "RELEASE_PROCESS.md documents $needle"
   else
@@ -237,6 +237,24 @@ if awk '/name: Publish to pub.dev/{p=1} p && /check_published_version.sh/{f=1} E
   pass "publish.yml checks pub.dev after the upload"
 else
   fail "publish.yml checks pub.dev after the upload"
+fi
+
+# pub.dev automated publishing (OIDC) only accepts runs triggered by a tag push
+if awk '/^on:/{o=1} o && /^  push:/{p=1} p && /tags:/{f=1} /^jobs:/{exit} END{exit !f}' "$PUBLISH" \
+   && ! grep -qE '^  release:' "$PUBLISH"; then
+  pass "publish.yml runs on a tag push, not on a release event"
+else
+  fail "publish.yml runs on a tag push, not on a release event"
+fi
+if grep -qE '^ +id-token: write' "$PUBLISH" && grep -q 'dart-lang/setup-dart@' "$PUBLISH"; then
+  pass "publish.yml gets a pub.dev OIDC token"
+else
+  fail "publish.yml gets a pub.dev OIDC token"
+fi
+if grep -rqE 'PUB_DEV_PUBLISH_|k-paxian/dart-package-publisher' "$ROOT/.github/workflows"; then
+  fail "no workflow uses stored pub.dev credentials"
+else
+  pass "no workflow uses stored pub.dev credentials"
 fi
 
 exit "$FAILED"

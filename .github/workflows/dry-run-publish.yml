@@ -118,14 +118,6 @@ jobs:
           VERSION="${EXTRACT_VERSION_VERSION}"
           echo "Running dry-run publish for version: $VERSION"
           dart pub publish --dry-run
-      - name: Publish (Dry Run Only)
-        uses: k-paxian/dart-package-publisher@532e6f31bf6171f0043d3ff5fa31437afe5249c2 # v1.6
-        with:
-          accessToken: ${{ secrets.PUB_DEV_PUBLISH_ACCESS_TOKEN }}
-          refreshToken: ${{ secrets.PUB_DEV_PUBLISH_REFRESH_TOKEN }}
-          flutter: true
-          skipTests: true
-          dryRunOnly: true
 
       - name: Dry-run Summary
         env:
@@ -145,17 +137,16 @@ jobs:
             echo "✅ Flutter analysis passed"
             echo "✅ All tests passed"
             echo "✅ Package structure validation passed"
-            echo "✅ Publishing credentials validated"
             echo ""
             echo "### Next Steps"
             if [ "${CHECK_TAG_TAG_EXISTS}" = "true" ]; then
               echo "🚀 **Ready for production release!**"
               echo "1. GitHub release already created with tag: \`${RELEASE_TAG}\`"
-              echo "2. publish.yml runs when the GitHub release is published"
+              echo "2. publish.yml ran on the tag push; to retry, re-run that run"
             else
               echo "🚀 **Ready for release preparation!**"
               echo "1. Create GitHub release with tag: \`${RELEASE_TAG}\`"
-              echo "2. publish.yml publishes to pub.dev when the release is published"
+              echo "2. Publishing the release pushes the tag, and publish.yml publishes to pub.dev"
             fi
             echo ""
             echo "### Important Notes"

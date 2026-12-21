@@ -1,30 +1,27 @@
 name: Publish to pub.dev
 
+# pub.dev automated publishing accepts only runs triggered by a tag push (tag pattern v{{version}}).
+# Publishing a GitHub Release creates and pushes the tag; to retry, re-run the failed run.
 on:
-  release:
-    types: [published]
-  workflow_dispatch:
-    inputs:
-      release_tag:
-        description: 'Release tag (e.g., v2.0.16) — only needed for manual dispatch'
-        required: true
-        type: string
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      packages: write
-      issues: write
-      pull-requests: write
+      contents: read
+      id-token: write # pub.dev OIDC token, set up by dart-lang/setup-dart
     steps:
       - name: Clone repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           persist-credentials: false
-          token: ${{ secrets.BOT_GITHUB_TOKEN }}
+      # Before Flutter, so Flutter's dart comes first on PATH; it reads the token setup-dart configures
+      - name: Set up pub.dev OIDC token
+        uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
@@ -35,14 +32,8 @@ jobs:
       - name: Resolve release tag
         id: resolve-tag
         env:
-          RELEASE_TAG_NAME: ${{ github.event.release.tag_name }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
+          TAG: ${{ github.ref_name }}
         run: |
-          if [ -n "${RELEASE_TAG_NAME}" ]; then
-            TAG="${RELEASE_TAG_NAME}"
-          else
-            TAG="${RELEASE_TAG}"
-          fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Resolved release tag: $TAG"
 
@@ -86,26 +77,6 @@ jobs:
           RELEASE_TAG: ${{ steps.resolve-tag.outputs.tag }}
         run: '"$RUNNER_TEMP/release-scripts/check_release_branch.sh" "$RELEASE_TAG" master'
 
-      - name: Import GPG key
-        id: import_gpg
-        uses: crazy-max/ghaction-import-gpg@e89d40939c28e39f97cf32126055eeae86ba74ec # v6.3.0
-        with:
-          gpg_private_key: ${{ secrets.BOT_GPG_PRIVATE_KEY }}
-          git_user_signingkey: true
-          git_commit_gpgsign: true
-          git_tag_gpgsign: true
-          git_config_global: true
-          git_committer_name: axeptio-bot
-          git_committer_email: ${{ secrets.BOT_EMAIL }}
-
-      - name: Configure Git for signed commits
-        run: |
-          git config --global commit.gpgsign true
-          git config --global tag.gpgsign true
-          git config --global user.signingkey ${{ steps.import_gpg.outputs.keyid }}
-          git config --global gpg.program "$(which gpg)"
-          git remote set-url origin https://x-access-token:${{ secrets.BOT_GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
-
       - name: Check if version exists on pub.dev
         env:
           EXTRACT_VERSION_VERSION: ${{ steps.extract-version.outputs.version }}
@@ -146,14 +117,9 @@ jobs:
           dart pub publish --dry-run
 
       - name: Publish to pub.dev
-        uses: k-paxian/dart-package-publisher@532e6f31bf6171f0043d3ff5fa31437afe5249c2 # v1.6
-        with:
-            accessToken: ${{ secrets.PUB_DEV_PUBLISH_ACCESS_TOKEN }}
-            refreshToken: ${{ secrets.PUB_DEV_PUBLISH_REFRESH_TOKEN }}
-            flutter: true
-            skipTests: true
+        run: dart pub publish --force
 
-      # The publish action exits 0 even when pub.dev refuses the upload
+      # Belt and braces: confirm pub.dev serves the version before reporting success
       - name: Check version is on pub.dev
         env:
           EXTRACT_VERSION_VERSION: ${{ steps.extract-version.outputs.version }}
